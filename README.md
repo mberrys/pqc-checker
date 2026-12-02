@@ -6,6 +6,15 @@ Toward Post-Quantum* (PP-26-4956, Dec 2026) and CNSA 2.0. It's the "Phase 0"
 lead magnet from the go/no-go doc: a free check plus a waitlist for the paid
 multi-host inventory report.
 
+## Purpose
+
+This is a marketing lead-generation sample. It rides a current trending event,
+the NSA's December 2026 post-quantum advisory and Executive Order 14412, by
+offering a useful free check. Its main goal is to collect email addresses
+through the waitlist form, so we can measure interest in a paid product before
+building it. The waitlist copy on the page should always say plainly what people
+are signing up for.
+
 ## What it checks
 
 - TLS versions (1.0 to 1.3), one handshake per version.
