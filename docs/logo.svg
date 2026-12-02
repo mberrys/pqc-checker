@@ -1,28 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="pqc-checker logo">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4f46e5"/>
-      <stop offset="0.55" stop-color="#9333ea"/>
-      <stop offset="1" stop-color="#ec4899"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#2b0a5a"/>
+      <stop offset="0.45" stop-color="#b3187a"/>
+      <stop offset="0.8" stop-color="#ff3d7f"/>
+      <stop offset="1" stop-color="#ff8a3d"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd36b"/>
+      <stop offset="1" stop-color="#ff4f8b"/>
     </linearGradient>
     <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="0" stop-color="#3a0a6b" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7a0f5e" stop-opacity="0.2"/>
     </linearGradient>
     <linearGradient id="ck" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#5eead4"/>
-      <stop offset="1" stop-color="#a3e635"/>
+      <stop offset="0" stop-color="#7df9ff"/>
+      <stop offset="1" stop-color="#22d3c5"/>
     </linearGradient>
     <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
     <clipPath id="shieldClip">
       <path d="M128 40 L196 66 V122 C196 165 167 197 128 214 C89 197 60 165 60 122 V66 Z"/>
     </clipPath>
+    <mask id="sunStripes">
+      <rect width="256" height="256" fill="#fff"/>
+      <rect x="0" y="150" width="256" height="5" fill="#000"/>
+      <rect x="0" y="166" width="256" height="7" fill="#000"/>
+      <rect x="0" y="184" width="256" height="9" fill="#000"/>
+      <rect x="0" y="204" width="256" height="11" fill="#000"/>
+    </mask>
   </defs>
   <rect width="256" height="256" rx="56" fill="url(#bg)"/>
-  <g clip-path="url(#tile)"><circle cx="210" cy="40" r="70" fill="#f9a8d4" opacity="0.25"/><circle cx="30" cy="230" r="80" fill="#818cf8" opacity="0.3"/></g>
+  <g clip-path="url(#tile)">
+    <circle cx="128" cy="150" r="96" fill="url(#sun)" opacity="0.9" mask="url(#sunStripes)"/>
+    <circle cx="232" cy="24" r="60" fill="#22d3c5" opacity="0.22"/>
+  </g>
   <path d="M128 40 L196 66 V122 C196 165 167 197 128 214 C89 197 60 165 60 122 V66 Z"
         fill="url(#sh)" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/>
-  <g clip-path="url(#shieldClip)" fill="#ffffff" opacity="0.55">
+  <g clip-path="url(#shieldClip)" fill="#ffffff" opacity="0.45">
     <g id="row">
       <circle cx="76" cy="0" r="3.2"/><circle cx="96" cy="0" r="3.2"/><circle cx="116" cy="0" r="3.2"/>
       <circle cx="136" cy="0" r="3.2"/><circle cx="156" cy="0" r="3.2"/><circle cx="176" cy="0" r="3.2"/>
