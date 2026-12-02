@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Post-Quantum Readiness Check</title>
+<meta name="description" content="Free check of a domain's TLS, certificates and SSH for post-quantum readiness, mapped to the NSA's December 2026 advisory and CNSA 2.0.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap">
+  <p class="eyebrow">Free tool · no sign-up</p>
+  <h1>Is your server ready for post-quantum crypto?</h1>
+  <p class="lede">Check a domain's TLS, certificates and SSH against the NSA's
+    <em>Immediate Actions to Push Toward Post-Quantum</em> advisory (December 2026) and CNSA 2.0.
+    Results in about 20 seconds.</p>
+  <form id="f" class="card form">
+    <label for="host">Domain</label>
+    <div class="row">
+      <input id="host" name="host" placeholder="example.com" autocomplete="off" spellcheck="false" required>
+      <button id="go" type="submit">Check</button>
+    </div>
+    <label class="check"><input type="checkbox" id="ssh"> Also check SSH on port 22</label>
+    <p class="fine">We only connect to public addresses and make ordinary handshakes, the same as a browser or SSH client.</p>
+  </form>
+</header>
+
+<main class="wrap">
+  <div id="status" class="status" hidden></div>
+
+  <section id="result" hidden>
+    <div class="card grade-card">
+      <div id="grade" class="grade">–</div>
+      <div>
+        <h2 id="r-host"></h2>
+        <p id="r-summary" class="summary"></p>
+        <p class="meta"><span id="r-score"></span> · checked <span id="r-time"></span></p>
+      </div>
+    </div>
+
+    <div class="facts">
+      <div class="fact"><span>TLS 1.3</span><b id="k-tls13"></b></div>
+      <div class="fact"><span>Hybrid PQC key exchange</span><b id="k-pqc"></b></div>
+      <div class="fact"><span>Server certificate</span><b id="k-cert"></b></div>
+      <div class="fact"><span>SSH PQC key exchange</span><b id="k-ssh"></b></div>
+    </div>
+
+    <h3>Findings</h3>
+    <ul id="findings" class="findings"></ul>
+
+    <div class="actions">
+      <a id="cbom" class="btn-secondary" href="#">Download CBOM (CycloneDX 1.6)</a>
+      <button id="copy" class="btn-secondary" type="button">Copy JSON</button>
+    </div>
+
+    <div class="card waitlist">
+      <h3>Need this for every system, not one domain?</h3>
+      <p>We're building a full inventory report: many hosts and code repos, an owner-by-system list,
+        and a draft mitigation plan that follows the advisory's six steps. Join the list for early access.</p>
+      <form id="wl" class="row wrap-row">
+        <input id="wl-email" type="email" placeholder="you@company.com" required>
+        <input id="wl-company" placeholder="Company (optional)">
+        <button type="submit">Join the list</button>
+      </form>
+      <p id="wl-msg" class="fine" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="card explain">
+    <h3>What we check</h3>
+    <ul>
+      <li><b>TLS versions.</b> Post-quantum key exchange needs TLS 1.3. TLS 1.0 and 1.1 should be off.</li>
+      <li><b>Hybrid key exchange.</b> Whether the server accepts X25519MLKEM768, which protects traffic recorded today from later quantum decryption.</li>
+      <li><b>Key exchange groups.</b> Each group the server accepts, flagged against CNSA (P-384, P-521, ML-KEM-1024).</li>
+      <li><b>Certificates.</b> Key type and size and signature algorithm for each certificate in the chain.</li>
+      <li><b>SSH.</b> Whether the server offers mlkem768x25519 or sntrup761x25519 key exchange, and any deprecated algorithms.</li>
+    </ul>
+    <p class="fine">This is an assessment aid, not a certification. It sees only what a public client sees.</p>
+  </section>
+</main>
+
+<footer class="wrap fine">Built on the NSA Cybersecurity Advisory PP-26-4956 and CNSS Policy 15. Not affiliated with NSA.</footer>
+<script src="app.js"></script>
+</body>
+</html>
