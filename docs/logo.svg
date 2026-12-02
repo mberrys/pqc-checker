@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="pqc-checker logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="0.55" stop-color="#9333ea"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
+    </linearGradient>
+    <linearGradient id="ck" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="1" stop-color="#a3e635"/>
+    </linearGradient>
+    <clipPath id="tile"><rect width="256" height="256" rx="56"/></clipPath>
+    <clipPath id="shieldClip">
+      <path d="M128 40 L196 66 V122 C196 165 167 197 128 214 C89 197 60 165 60 122 V66 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <g clip-path="url(#tile)"><circle cx="210" cy="40" r="70" fill="#f9a8d4" opacity="0.25"/><circle cx="30" cy="230" r="80" fill="#818cf8" opacity="0.3"/></g>
+  <path d="M128 40 L196 66 V122 C196 165 167 197 128 214 C89 197 60 165 60 122 V66 Z"
+        fill="url(#sh)" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/>
+  <g clip-path="url(#shieldClip)" fill="#ffffff" opacity="0.55">
+    <g id="row">
+      <circle cx="76" cy="0" r="3.2"/><circle cx="96" cy="0" r="3.2"/><circle cx="116" cy="0" r="3.2"/>
+      <circle cx="136" cy="0" r="3.2"/><circle cx="156" cy="0" r="3.2"/><circle cx="176" cy="0" r="3.2"/>
+    </g>
+    <use href="#row" transform="translate(0,72)"/>
+    <use href="#row" transform="translate(10,92)"/>
+    <use href="#row" transform="translate(0,112)"/>
+    <use href="#row" transform="translate(10,132)"/>
+    <use href="#row" transform="translate(0,152)"/>
+    <use href="#row" transform="translate(10,172)"/>
+    <use href="#row" transform="translate(0,192)"/>
+  </g>
+  <path d="M96 128 L120 152 L164 106" fill="none" stroke="url(#ck)" stroke-width="16"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

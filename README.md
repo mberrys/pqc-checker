@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/banner.svg" alt="pqc-checker: is your server ready for post-quantum crypto?" width="100%"></p>
+
 # pqc-checker
 
 A free web tool that grades a public domain's TLS, certificates and SSH for
@@ -14,6 +16,8 @@ offering a useful free check. Its main goal is to collect email addresses
 through the waitlist form, so we can measure interest in a paid product before
 building it. The waitlist copy on the page should always say plainly what people
 are signing up for.
+
+<p align="center"><img src="docs/how-it-works.svg" alt="How it works: enter a domain, about 30 handshakes, then a grade with fixes and a CBOM file" width="100%"></p>
 
 ## What it checks
 

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" width="1280" height="300" role="img" aria-label="How it works: enter a domain, we run about 30 handshakes, you get a grade, fixes and a CBOM">
+  <defs>
+    <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+    <linearGradient id="c3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#84cc16"/></linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="300" rx="24" fill="#faf5ff"/>
+  <g font-family="Inter, 'Segoe UI', system-ui, sans-serif">
+    <!-- step 1 -->
+    <rect x="60" y="50" width="320" height="200" rx="20" fill="url(#c1)"/>
+    <rect x="90" y="86" width="260" height="44" rx="10" fill="#ffffff" opacity="0.95"/>
+    <text x="108" y="115" font-size="20" fill="#4338ca" font-family="ui-monospace, Menlo, Consolas, monospace">example.com</text>
+    <text x="90" y="180" font-size="26" font-weight="800" fill="#ffffff">1. Enter a domain</text>
+    <text x="90" y="214" font-size="18" fill="#e0e7ff">Optional SSH check on port 22</text>
+    <!-- step 2 -->
+    <rect x="480" y="50" width="320" height="200" rx="20" fill="url(#c2)"/>
+    <g fill="#ffffff">
+      <circle cx="530" cy="104" r="7"/><circle cx="566" cy="104" r="7" opacity="0.8"/><circle cx="602" cy="104" r="7" opacity="0.6"/>
+      <circle cx="638" cy="104" r="7" opacity="0.45"/><circle cx="674" cy="104" r="7" opacity="0.3"/><circle cx="710" cy="104" r="7" opacity="0.2"/>
+      <circle cx="746" cy="104" r="7" opacity="0.12"/>
+    </g>
+    <text x="510" y="180" font-size="26" font-weight="800" fill="#ffffff">2. ~30 handshakes</text>
+    <text x="510" y="214" font-size="18" fill="#fce7f3">Versions, PQC groups, certs, SSH</text>
+    <!-- step 3 -->
+    <rect x="900" y="50" width="320" height="200" rx="20" fill="url(#c3)"/>
+    <rect x="930" y="78" width="64" height="64" rx="14" fill="#ffffff"/>
+    <text x="962" y="124" font-size="40" font-weight="800" fill="#0f766e" text-anchor="middle">A</text>
+    <rect x="1010" y="88" width="170" height="12" rx="6" fill="#ffffff" opacity="0.9"/>
+    <rect x="1010" y="110" width="130" height="12" rx="6" fill="#ffffff" opacity="0.6"/>
+    <text x="930" y="180" font-size="26" font-weight="800" fill="#ffffff">3. Grade + fixes</text>
+    <text x="930" y="214" font-size="18" fill="#ecfccb">Plus a CycloneDX CBOM file</text>
+    <!-- arrows -->
+    <path d="M390 150 L470 150" stroke="#a78bfa" stroke-width="5" stroke-linecap="round" marker-end="url(#arr)"/>
+    <path d="M810 150 L890 150" stroke="#a78bfa" stroke-width="5" stroke-linecap="round" marker-end="url(#arr)"/>
+  </g>
+</svg>
