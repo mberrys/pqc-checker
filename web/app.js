@@ -10,7 +10,6 @@ function el(tag, cls, text) {
 
 function status(msg, err) {
   const s = $("status");
-  s.hidden = !msg;
   s.textContent = msg || "";
   s.classList.toggle("err", !!err);
 }
@@ -31,21 +30,28 @@ function render(r) {
   const t = r.tls;
   const v = t.versions_supported || [];
   $("k-tls13").textContent = !t.reachable ? "Unreachable" : v.includes("TLS 1.3") ? "Yes" : "No";
-  $("k-pqc").textContent = !t.reachable ? "–" : t.hybrid_pqc ? "Yes (X25519MLKEM768)" : "No";
+  $("k-pqc").textContent = !t.reachable ? "-" : t.hybrid_pqc ? "Yes (X25519MLKEM768)" : "No";
   const leaf = (t.certificates || []).find((c) => c.is_leaf);
-  $("k-cert").textContent = leaf ? leaf.key_algorithm : "–";
+  $("k-cert").textContent = leaf ? leaf.key_algorithm : "-";
   const s = r.ssh;
   $("k-ssh").textContent = !s.checked ? "Not checked" : !s.reachable ? "Unreachable" : (s.pq_kex || []).length ? "Yes" : "No";
 
   const ul = $("findings");
   ul.replaceChildren();
-  [...r.findings].sort((a, b) => rank[a.severity] - rank[b.severity]).forEach((f) => {
+  [...r.findings].sort((a, b) => rank[a.severity] - rank[b.severity]).forEach((f, i) => {
     const li = el("li", f.severity);
-    const t = el("div", "t");
-    t.append(el("span", "tag " + f.severity, f.severity), el("span", null, f.title), el("span", "area", f.area.toUpperCase()));
-    li.append(t);
-    if (f.detail) li.append(el("div", "d", f.detail));
-    if (f.fix) li.append(el("div", "fix", "Fix: " + f.fix));
+    li.style.setProperty("--i", i);
+    const body = el("div");
+    const t = el("div", "t", f.title);
+    t.append(el("span", "area", f.area.toUpperCase()));
+    body.append(t);
+    if (f.detail) body.append(el("div", "d", f.detail));
+    if (f.fix) {
+      const fix = el("div", "fix");
+      fix.append(el("b", null, "Fix: "), document.createTextNode(f.fix));
+      body.append(fix);
+    }
+    li.append(el("span", "tag " + f.severity, f.severity), body);
     ul.append(li);
   });
 
@@ -57,10 +63,11 @@ function render(r) {
 $("f").addEventListener("submit", async (e) => {
   e.preventDefault();
   const host = $("host").value.trim();
-  if (!host) return;
+  if (!host) { status("Enter a domain name, such as example.com.", true); $("host").focus(); return; }
   $("go").disabled = true;
   $("result").hidden = true;
-  status("Checking… this makes about a dozen handshakes and takes up to 30 seconds.");
+  $("skeleton").hidden = false;
+  status("Checking. This runs about 30 handshakes and can take up to 30 seconds.");
   const q = new URLSearchParams({ host });
   if ($("ssh").checked) q.set("ssh", "22");
   history.replaceState(null, "", "?" + q);
@@ -70,9 +77,11 @@ $("f").addEventListener("submit", async (e) => {
     if (!res.ok) throw new Error(body.error || "Check failed.");
     status("");
     render(body);
+    $("result").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   } catch (err) {
     status(err.message, true);
   } finally {
+    $("skeleton").hidden = true;
     $("go").disabled = false;
   }
 });
