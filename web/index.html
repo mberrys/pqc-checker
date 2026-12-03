@@ -58,8 +58,18 @@
       <div><dt>Server certificate</dt><dd id="k-cert"></dd></div>
       <div><dt>SSH PQC key exchange</dt><dd id="k-ssh"></dd></div>
     </dl>
-    <h3 class="findings-title">Findings</h3>
-    <ol id="findings" class="findings"></ol>
+    <div id="g-fix" class="group">
+      <h3 class="group-title">Fix these <span id="n-fix" class="count"></span></h3>
+      <ol id="findings" class="findings"></ol>
+    </div>
+    <div id="g-pass" class="group">
+      <h3 class="group-title">Passing <span id="n-pass" class="count"></span></h3>
+      <ul id="passing" class="passing"></ul>
+    </div>
+    <details id="g-info" class="group notes">
+      <summary class="group-title">Good to know <span id="n-info" class="count"></span></summary>
+      <ul id="notes" class="note-list"></ul>
+    </details>
   </section>
 
   <section id="skeleton" class="wrap result skeleton" hidden aria-hidden="true">
@@ -69,7 +79,7 @@
   </section>
 
   <section id="checks" class="wrap checks">
-    <h2>What the check looks at</h2>
+    <h2>What we check</h2>
     <div class="bento">
       <article class="cell cell-a">
         <h3>Hybrid key exchange</h3>
@@ -111,6 +121,7 @@
           <input id="wl-company" autocomplete="organization">
         </div>
         <button type="submit">Join the list</button>
+        <p class="wl-note">One email when the report is ready. We don't share your address.</p>
         <p id="wl-msg" class="form-msg" role="status" aria-live="polite"></p>
       </form>
     </div>

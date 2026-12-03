@@ -36,24 +36,46 @@ function render(r) {
   const s = r.ssh;
   $("k-ssh").textContent = !s.checked ? "Not checked" : !s.reachable ? "Unreachable" : (s.pq_kex || []).length ? "Yes" : "No";
 
-  const ul = $("findings");
-  ul.replaceChildren();
-  [...r.findings].sort((a, b) => rank[a.severity] - rank[b.severity]).forEach((f, i) => {
+  const fix = r.findings.filter((f) => f.severity === "fail" || f.severity === "warn")
+    .sort((a, b) => rank[a.severity] - rank[b.severity]);
+  const pass = r.findings.filter((f) => f.severity === "pass");
+  const info = r.findings.filter((f) => f.severity === "info");
+
+  const ol = $("findings");
+  ol.replaceChildren();
+  fix.forEach((f, i) => {
     const li = el("li", f.severity);
     li.style.setProperty("--i", i);
-    const body = el("div");
-    const t = el("div", "t", f.title);
-    t.append(el("span", "area", f.area.toUpperCase()));
-    body.append(t);
-    if (f.detail) body.append(el("div", "d", f.detail));
-    if (f.fix) {
-      const fix = el("div", "fix");
-      fix.append(el("b", null, "Fix: "), document.createTextNode(f.fix));
-      body.append(fix);
-    }
-    li.append(el("span", "tag " + f.severity, f.severity), body);
-    ul.append(li);
+    const head = el("div", "t");
+    head.append(el("span", "tag " + f.severity, f.severity === "fail" ? "Fix" : "Review"), el("span", null, f.title));
+    li.append(head);
+    if (f.fix) li.append(el("p", "fix", f.fix));
+    if (f.detail) li.append(el("p", "d", f.detail));
+    ol.append(li);
   });
+  $("g-fix").hidden = fix.length === 0;
+  $("n-fix").textContent = fix.length;
+
+  const pl = $("passing");
+  pl.replaceChildren(...pass.map((f) => el("li", null, f.title)));
+  $("g-pass").hidden = pass.length === 0;
+  $("n-pass").textContent = pass.length;
+
+  const nl = $("notes");
+  nl.replaceChildren(...info.map((f) => {
+    const li = el("li");
+    li.append(el("b", null, f.title), el("span", null, f.detail || ""));
+    return li;
+  }));
+  $("g-info").hidden = info.length === 0;
+  $("n-info").textContent = info.length;
+
+  // Color the four key answers so they scan at a glance.
+  const mark = (id, good) => { $(id).className = good === true ? "ok" : good === false ? "bad" : ""; };
+  mark("k-tls13", t.reachable ? v.includes("TLS 1.3") : null);
+  mark("k-pqc", t.reachable ? !!t.hybrid_pqc : null);
+  mark("k-ssh", s.checked && s.reachable ? (s.pq_kex || []).length > 0 : null);
+  mark("k-cert", null);
 
   const q = new URLSearchParams({ host: `${r.host}:${r.port}`, format: "cbom" });
   if (s.checked) q.set("ssh", "22");
