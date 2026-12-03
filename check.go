@@ -26,12 +26,18 @@ const (
 )
 
 type Finding struct {
+	ID       string `json:"id,omitempty"`
 	Area     string `json:"area"`     // tls, cert, ssh
 	Severity string `json:"severity"` // pass, info, warn, fail
 	Title    string `json:"title"`
 	Detail   string `json:"detail"`
 	Fix      string `json:"fix,omitempty"`
 	Penalty  int    `json:"-"`
+
+	// Filled from guide.go for findings that need action.
+	Why      string   `json:"why,omitempty"`
+	Steps    []string `json:"steps,omitempty"`
+	Advisory string   `json:"advisory,omitempty"`
 }
 
 type CertInfo struct {

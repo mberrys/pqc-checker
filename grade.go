@@ -27,7 +27,7 @@ func grade(r *Report) {
 			add(Finding{Area: "tls", Severity: SevPass, Title: "TLS 1.3 supported",
 				Detail: "TLS 1.3 is required for post-quantum key exchange."})
 		} else {
-			add(Finding{Area: "tls", Severity: SevFail, Title: "TLS 1.3 not supported",
+			add(Finding{Area: "tls", Severity: SevFail, ID: "tls13", Title: "TLS 1.3 not supported",
 				Detail: "Post-quantum hybrid key exchange only exists in TLS 1.3. The NSA advisory (step 2) asks for TLS 1.3 on every TLS service.",
 				Fix:    "Upgrade the server or load balancer and enable TLS 1.3.", Penalty: 40})
 		}
@@ -38,7 +38,7 @@ func grade(r *Report) {
 			}
 		}
 		if len(legacy) > 0 {
-			add(Finding{Area: "tls", Severity: SevFail, Title: "Legacy protocols enabled: " + strings.Join(legacy, ", "),
+			add(Finding{Area: "tls", Severity: SevFail, ID: "legacy-tls", Title: "Legacy protocols enabled: " + strings.Join(legacy, ", "),
 				Detail: "These versions are deprecated and have no path to post-quantum security.",
 				Fix:    "Disable TLS 1.0 and 1.1.", Penalty: 20})
 		}
@@ -50,7 +50,7 @@ func grade(r *Report) {
 			add(Finding{Area: "tls", Severity: SevInfo, Title: "CNSA 2.0 target is ML-KEM-1024",
 				Detail: "For national security systems, CNSA 2.0 specifies ML-KEM-1024 (for example the SecP384r1MLKEM1024 hybrid in RFC 10024). X25519MLKEM768 is the widely deployed commercial hybrid."})
 		} else if contains(t.Versions, "TLS 1.3") {
-			add(Finding{Area: "tls", Severity: SevFail, Title: "No post-quantum key exchange",
+			add(Finding{Area: "tls", Severity: SevFail, ID: "no-pqc-kex", Title: "No post-quantum key exchange",
 				Detail: "Traffic to this server can be recorded now and decrypted later by a quantum computer (\"harvest now, decrypt later\").",
 				Fix:    "Enable the X25519MLKEM768 hybrid group (OpenSSL 3.5+, BoringSSL, Go 1.24+, nginx/Caddy on those libraries, or a CDN that offers PQC).", Penalty: 25})
 		}
@@ -61,19 +61,19 @@ func grade(r *Report) {
 			}
 		}
 		if len(nonCNSA) > 0 {
-			add(Finding{Area: "tls", Severity: SevWarn, Title: "Key exchange groups outside CNSA: " + strings.Join(nonCNSA, ", "),
+			add(Finding{Area: "tls", Severity: SevWarn, ID: "non-cnsa-groups", Title: "Key exchange groups outside CNSA: " + strings.Join(nonCNSA, ", "),
 				Detail: "The NSA advisory flags elliptic curves other than P-384 or P-521. Usually fine for commercial use, but listed for an inventory.",
 				Fix:    "For national security systems, restrict groups to P-384 and PQC hybrids.", Penalty: 3})
 		}
 		if len(t.weakTLS12Suites) > 0 {
-			add(Finding{Area: "tls", Severity: SevWarn, Title: fmt.Sprintf("%d weak TLS 1.2 cipher suites accepted", len(t.weakTLS12Suites)),
+			add(Finding{Area: "tls", Severity: SevWarn, ID: "weak-suites", Title: fmt.Sprintf("%d weak TLS 1.2 cipher suites accepted", len(t.weakTLS12Suites)),
 				Detail: "Suites without forward secrecy or with legacy ciphers: " + strings.Join(t.weakTLS12Suites, ", "),
 				Fix:    "Allow only ECDHE suites with AES-GCM or ChaCha20.", Penalty: 8})
 		}
 
 		// Certificates.
 		if !t.ChainValid {
-			add(Finding{Area: "cert", Severity: SevFail, Title: "Certificate chain does not validate",
+			add(Finding{Area: "cert", Severity: SevFail, ID: "bad-chain", Title: "Certificate chain does not validate",
 				Detail: t.ChainError, Fix: "Install a valid certificate chain for this hostname.", Penalty: 10})
 		}
 		for _, c := range t.Certificates {
@@ -82,15 +82,15 @@ func grade(r *Report) {
 				role = "Server"
 			}
 			sev, pen, note := certKeyVerdict(c.KeyAlgorithm)
-			add(Finding{Area: "cert", Severity: sev, Title: fmt.Sprintf("%s certificate key: %s", role, c.KeyAlgorithm),
+			add(Finding{Area: "cert", Severity: sev, ID: "cert-key", Title: fmt.Sprintf("%s certificate key: %s", role, c.KeyAlgorithm),
 				Detail: fmt.Sprintf("%s (issued to %q by %q). %s", c.SigAlgorithm, c.Subject, c.Issuer, note),
 				Fix:    certFix(sev), Penalty: pen})
 			if strings.Contains(c.SigAlgorithm, "SHA1") || strings.Contains(c.SigAlgorithm, "MD5") {
-				add(Finding{Area: "cert", Severity: SevFail, Title: role + " certificate signed with a broken hash",
+				add(Finding{Area: "cert", Severity: SevFail, ID: "broken-hash", Title: role + " certificate signed with a broken hash",
 					Detail: c.SigAlgorithm, Fix: "Reissue the certificate.", Penalty: 20})
 			}
 			if c.IsLeaf && time.Until(c.NotAfter) < 0 {
-				add(Finding{Area: "cert", Severity: SevFail, Title: "Server certificate expired",
+				add(Finding{Area: "cert", Severity: SevFail, ID: "expired", Title: "Server certificate expired",
 					Detail: "Expired " + c.NotAfter.Format("2 Jan 2006"), Penalty: 10})
 			}
 		}
@@ -108,7 +108,7 @@ func grade(r *Report) {
 			add(Finding{Area: "ssh", Severity: SevPass, Title: "SSH offers post-quantum key exchange",
 				Detail: strings.Join(s.PQKex, ", ")})
 		default:
-			add(Finding{Area: "ssh", Severity: SevFail, Title: "SSH has no post-quantum key exchange",
+			add(Finding{Area: "ssh", Severity: SevFail, ID: "ssh-no-pqc", Title: "SSH has no post-quantum key exchange",
 				Detail: "Server: " + s.Banner,
 				Fix:    "Upgrade to OpenSSH 9.9 or later, which offers mlkem768x25519-sha256 by default from 10.0.", Penalty: 15})
 		}
@@ -119,10 +119,12 @@ func grade(r *Report) {
 			}
 		}
 		if len(weak) > 0 {
-			add(Finding{Area: "ssh", Severity: SevWarn, Title: "SSH offers deprecated algorithms",
+			add(Finding{Area: "ssh", Severity: SevWarn, ID: "ssh-weak", Title: "SSH offers deprecated algorithms",
 				Detail: strings.Join(weak, ", "), Fix: "Remove SHA-1 key exchange and DSA host keys.", Penalty: 10})
 		}
 	}
+
+	enrich(r.Findings)
 
 	score := 100
 	for _, f := range r.Findings {
