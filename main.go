@@ -4,11 +4,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net"
@@ -30,11 +32,18 @@ var allowedSSHPorts = map[int]bool{22: true, 2222: true}
 
 func main() {
 	addr := envOr("ADDR", ":8080")
+	if p := os.Getenv("PORT"); p != "" { // Render, Cloud Run and Heroku-style hosts
+		addr = ":" + p
+	}
 	leads := envOr("LEADS_FILE", "leads.jsonl")
+	origins := splitList(envOr("ALLOWED_ORIGINS", "https://mberrys.github.io"))
 	lim := newLimiter(10, time.Minute) // 10 scans per IP per minute
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(mustSub(webFS, "web")))
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
 	mux.HandleFunc("GET /api/check", func(w http.ResponseWriter, r *http.Request) {
 		if !lim.allow(clientIP(r)) {
 			httpErr(w, http.StatusTooManyRequests, "Too many checks. Please wait a minute.")
@@ -50,7 +59,7 @@ func main() {
 		handleWaitlist(w, r, leads)
 	})
 	log.Printf("listening on %s", addr)
-	log.Fatal(http.ListenAndServe(addr, securityHeaders(mux)))
+	log.Fatal(http.ListenAndServe(addr, cors(origins, securityHeaders(mux))))
 }
 
 func handleCheck(w http.ResponseWriter, r *http.Request) {
@@ -111,21 +120,76 @@ func handleWaitlist(w http.ResponseWriter, r *http.Request, path string) {
 		httpErr(w, http.StatusBadRequest, "Please enter a valid email address.")
 		return
 	}
-	rec, _ := json.Marshal(map[string]string{
+	lead := map[string]string{
 		"email": addr.Address, "host": trim(in.Host, 255), "company": trim(in.Company, 255),
 		"at": time.Now().UTC().Format(time.RFC3339),
-	})
+	}
+	saved := false
+	if hook := os.Getenv("WAITLIST_WEBHOOK"); hook != "" {
+		if err := postLead(r.Context(), hook, lead); err != nil {
+			log.Printf("waitlist webhook: %v", err)
+		} else {
+			saved = true
+		}
+	}
+	if err := appendLead(path, lead); err != nil {
+		log.Printf("waitlist write: %v", err)
+	} else if os.Getenv("WAITLIST_WEBHOOK") == "" {
+		saved = true // the file is the only store
+	}
+	if !saved {
+		httpErr(w, http.StatusInternalServerError, "Could not save. Please try again.")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// appendLead adds one JSON line to the local leads file. On hosts without a
+// persistent disk (Render free) this is only a backup; use WAITLIST_WEBHOOK.
+func appendLead(path string, lead map[string]string) error {
+	rec, _ := json.Marshal(lead)
 	leadMu.Lock()
 	defer leadMu.Unlock()
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
-		log.Printf("waitlist write: %v", err)
-		httpErr(w, http.StatusInternalServerError, "Could not save. Please try again.")
-		return
+		return err
 	}
 	defer f.Close()
-	_, _ = f.Write(append(rec, '\n'))
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	_, err = f.Write(append(rec, '\n'))
+	return err
+}
+
+// postLead sends a sign-up to WAITLIST_WEBHOOK, such as a Google Apps Script
+// web app that appends a row to a Sheet. WAITLIST_WEBHOOK_TOKEN, if set, is
+// sent as "token" so the receiver can ignore posts that don't come from here.
+func postLead(ctx context.Context, url string, lead map[string]string) error {
+	body := map[string]string{"token": os.Getenv("WAITLIST_WEBHOOK_TOKEN")}
+	for k, v := range lead {
+		body[k] = v
+	}
+	b, _ := json.Marshal(body)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode/100 != 2 {
+		return fmt.Errorf("status %d", res.StatusCode)
+	}
+	// The Apps Script in docs/waitlist-sheet.md answers 200 "forbidden" when
+	// the token is wrong, since Apps Script can't set a status code.
+	msg, _ := io.ReadAll(io.LimitReader(res.Body, 64))
+	if strings.TrimSpace(string(msg)) == "forbidden" {
+		return errors.New("webhook rejected the token")
+	}
+	return nil
 }
 
 var leadMu sync.Mutex
@@ -243,6 +307,40 @@ func clientIP(r *http.Request) string {
 	}
 	h, _, _ := net.SplitHostPort(r.RemoteAddr)
 	return h
+}
+
+// cors lets the static page on another origin (GitHub Pages) call /api/.
+func cors(origins []string, h http.Handler) http.Handler {
+	allowed := map[string]bool{}
+	for _, o := range origins {
+		allowed[strings.TrimRight(o, "/")] = true
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/healthz" {
+			w.Header().Add("Vary", "Origin")
+			if o := r.Header.Get("Origin"); allowed[o] {
+				w.Header().Set("Access-Control-Allow-Origin", o)
+				if r.Method == http.MethodOptions {
+					w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
+					w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+					w.Header().Set("Access-Control-Max-Age", "86400")
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+			}
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+func splitList(s string) []string {
+	var out []string
+	for _, p := range strings.Split(s, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func securityHeaders(h http.Handler) http.Handler {

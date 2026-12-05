@@ -1,4 +1,17 @@
 const $ = (id) => document.getElementById(id);
+
+// Where the Go API lives. When the page is served by the Go server itself (or
+// locally), calls stay on the same origin. On a static host such as GitHub
+// Pages they go to the URL in <meta name="pqc-api">.
+const API = (() => {
+  const m = document.querySelector('meta[name="pqc-api"]');
+  const url = m && m.content ? m.content.replace(/\/+$/, "") : "";
+  if (!url || ["localhost", "127.0.0.1"].includes(location.hostname)) return "";
+  return new URL(url).origin === location.origin ? "" : url;
+})();
+
+// Hosts on a free plan sleep when idle; start waking the API as the page loads.
+if (API) fetch(API + "/healthz", { mode: "cors" }).catch(() => {});
 let last = null;
 let fixes = [];
 let notes = [];
@@ -75,7 +88,7 @@ function render(r) {
 
   const q = new URLSearchParams({ host: `${r.host}:${r.port}`, format: "cbom" });
   if (s.checked) q.set("ssh", "22");
-  $("cbom").href = "/api/check?" + q;
+  $("cbom").href = API + "/api/check?" + q;
 }
 
 $("f").addEventListener("submit", async (e) => {
@@ -85,12 +98,14 @@ $("f").addEventListener("submit", async (e) => {
   $("go").disabled = true;
   $("result").hidden = true;
   $("skeleton").hidden = false;
-  status("Checking. This runs about 30 handshakes and can take up to 30 seconds.");
+  status(API
+    ? "Checking. This runs about 30 handshakes. The first check after a quiet spell can take up to a minute while the server wakes."
+    : "Checking. This runs about 30 handshakes and can take up to 30 seconds.");
   const q = new URLSearchParams({ host });
   if ($("ssh").checked) q.set("ssh", "22");
   history.replaceState(null, "", "?" + q + location.hash);
   try {
-    const res = await fetch("/api/check?" + q);
+    const res = await fetch(API + "/api/check?" + q);
     const body = await res.json();
     if (!res.ok) throw new Error(body.error || "Check failed.");
     status("");
@@ -119,7 +134,7 @@ $("wl").addEventListener("submit", async (e) => {
   e.preventDefault();
   const msg = $("wl-msg");
   try {
-    const res = await fetch("/api/waitlist", {
+    const res = await fetch(API + "/api/waitlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: $("wl-email").value, company: $("wl-company").value, host: last ? last.host : "" }),

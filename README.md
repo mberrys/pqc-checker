@@ -61,17 +61,37 @@ Needs Go 1.24+ (for X25519MLKEM768 in crypto/tls).
 
 ## Deploy
 
-It is a single static binary with the web page embedded. It needs outbound raw
-TCP to port 443 and 22, so it must run on a container host, not on Cloudflare
-Workers or Vercel functions (they can't read TLS handshake details).
+The page and the API can live in different places. The live setup is:
 
-Fly.io, Cloud Run, Railway or a small VPS all work with the Dockerfile. Mount a
-volume at `/data` so the waitlist file survives restarts, or swap
-`handleWaitlist` for a call to your email tool.
+- **Page** on GitHub Pages: `.github/workflows/pages.yml` publishes `web/` on
+  every push to `main` that touches it. In the repo's Settings > Pages, Source
+  must be **GitHub Actions** (with "Deploy from a branch" Pages shows this
+  README instead of the checker).
+- **API** on Render's free plan, from `render.yaml` (Docker). The page calls the
+  URL in `<meta name="pqc-api">` in `web/index.html`; change it if Render gives
+  the service a different address. The server only answers cross-origin calls
+  from `ALLOWED_ORIGINS` (default `https://mberrys.github.io`).
+- **Waitlist** in a Google Sheet through `WAITLIST_WEBHOOK`, because Render's free
+  plan has no persistent disk. Setup: [docs/waitlist-sheet.md](docs/waitlist-sheet.md).
 
-```bash
-fly launch --dockerfile Dockerfile && fly volumes create data --size 1
-```
+Render's free plan sleeps after 15 minutes idle. The page pings `/healthz` on
+load to start waking it, and the first check after a quiet spell can take up
+to a minute.
+
+The checker needs outbound raw TCP to port 443 and 22, so the API must run on a
+container host, not on Cloudflare Workers or Vercel functions (they can't read
+TLS handshake details). Fly.io, Cloud Run, Railway or a small VPS also work
+with the Dockerfile, and serve the page themselves if you open the API's own
+URL. With a volume mounted at `/data`, `LEADS_FILE` alone is enough.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` / `ADDR` | `:8080` | Listen address (`PORT` wins when set) |
+| `ALLOWED_ORIGINS` | `https://mberrys.github.io` | Comma-separated origins allowed to call `/api/` |
+| `WAITLIST_WEBHOOK` | unset | URL each sign-up is POSTed to as JSON |
+| `WAITLIST_WEBHOOK_TOKEN` | unset | Sent as `token` so the webhook can reject strangers |
+| `LEADS_FILE` | `leads.jsonl` | Local JSON-lines copy of sign-ups |
+| `TRUST_PROXY` | unset | `1` to take the client IP from `X-Forwarded-For` |
 
 ## Known limits
 
