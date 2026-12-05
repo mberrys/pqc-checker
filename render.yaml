@@ -1,0 +1,22 @@
+# Render Blueprint: the Go API on Render's free plan. The page itself is served
+# from GitHub Pages (.github/workflows/pages.yml) and calls this service.
+services:
+  - type: web
+    name: pqc-checker
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://mberrys.github.io
+      - key: TRUST_PROXY
+        value: "1"
+      - key: LEADS_FILE
+        value: /tmp/leads.jsonl # backup only: Render free has no persistent disk
+      - key: WAITLIST_WEBHOOK # Google Apps Script web app URL, see docs/waitlist-sheet.md
+        sync: false
+      - key: WAITLIST_WEBHOOK_TOKEN
+        generateValue: true
