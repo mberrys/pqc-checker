@@ -235,14 +235,34 @@ func (l *limiter) allow(ip string) bool {
 	return true
 }
 
+// clientIP is the address the rate limits count. With TRUST_PROXY=N (N proxies in front of
+// this server, such as Render's load balancer), it is the Nth X-Forwarded-For entry from the
+// right: the address the outermost trusted proxy saw. Entries further left are whatever the
+// client sent, so counting the leftmost one let anyone skip the limit with a made-up header.
 func clientIP(r *http.Request) string {
-	if os.Getenv("TRUST_PROXY") == "1" {
-		if f := r.Header.Get("X-Forwarded-For"); f != "" {
-			return strings.TrimSpace(strings.Split(f, ",")[0])
+	h, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		h = r.RemoteAddr
+	}
+	n, err := strconv.Atoi(os.Getenv("TRUST_PROXY"))
+	if err != nil && strings.EqualFold(os.Getenv("TRUST_PROXY"), "true") {
+		n = 1 // "true" reads as one proxy rather than silently none
+	}
+	if n <= 0 {
+		return h
+	}
+	var hops []string
+	for _, line := range r.Header.Values("X-Forwarded-For") {
+		for _, p := range strings.Split(line, ",") {
+			if p = strings.TrimSpace(p); p != "" {
+				hops = append(hops, p)
+			}
 		}
 	}
-	h, _, _ := net.SplitHostPort(r.RemoteAddr)
-	return h
+	if len(hops) < n { // did not come through every proxy
+		return h
+	}
+	return hops[len(hops)-n]
 }
 
 func securityHeaders(h http.Handler) http.Handler {
