@@ -97,6 +97,11 @@ func TestClientIP(t *testing.T) {
 		t.Errorf("no header: got %s", got)
 	}
 
+	t.Setenv("TRUST_PROXY", "true")
+	if got := req("1.1.1.1, 203.0.113.9"); got != "203.0.113.9" {
+		t.Errorf("TRUST_PROXY=true: got %s", got)
+	}
+
 	t.Setenv("TRUST_PROXY", "2")
 	if got := req("1.1.1.1, 203.0.113.9, 198.51.100.7"); got != "203.0.113.9" {
 		t.Errorf("two proxies: got %s", got)

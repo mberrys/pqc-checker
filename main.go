@@ -244,7 +244,10 @@ func clientIP(r *http.Request) string {
 	if err != nil {
 		h = r.RemoteAddr
 	}
-	n, _ := strconv.Atoi(os.Getenv("TRUST_PROXY"))
+	n, err := strconv.Atoi(os.Getenv("TRUST_PROXY"))
+	if err != nil && strings.EqualFold(os.Getenv("TRUST_PROXY"), "true") {
+		n = 1 // "true" reads as one proxy rather than silently none
+	}
 	if n <= 0 {
 		return h
 	}
